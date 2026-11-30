@@ -4,7 +4,7 @@
 
 # SHCustomCrafting
 
-*Recettes SkyHand et crafts vanilla désactivés (remplace CustomCrafting).*
+*Recettes SkyHand et crafts vanilla désactivés.*
 
 <img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
@@ -14,7 +14,7 @@
 
 ## Présentation
 
-Recettes SkyHand et crafts vanilla désactivés (remplace CustomCrafting).
+Recettes SkyHand et crafts vanilla désactivés.
 
 Utilisé sur : **Opale**.
 
@@ -37,7 +37,7 @@ Sans argument, ou avec une sous-commande inconnue, une ligne d'usage ne liste qu
 
 ## Messages
 
-Les textes sont dans `messages.yml`. Au premier démarrage avec cette version, il est créé à partir de `prefix` et de la section `messages` du `config.yml` existant, qui ne sont plus lus ensuite.
+Les textes sont dans `messages.yml`. Au premier démarrage, il est créé à partir du jar et reprend `prefix` et les clés `craft-bloque` et `recharge` de la section `messages` du `config.yml` s'ils existent. Ces clés ne sont plus lues ensuite.
 
 ## Configuration
 

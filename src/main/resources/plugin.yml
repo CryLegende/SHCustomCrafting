@@ -3,7 +3,7 @@ version: '${project.version}'
 main: org.Cry_Legende.sHCustomCrafting.SHCustomCrafting
 api-version: '1.21'
 author: Cry_Legende
-description: Recettes SkyHand et crafts vanilla désactivés (remplace CustomCrafting).
+description: Recettes SkyHand et crafts vanilla désactivés.
 
 commands:
   shcustomcrafting:
