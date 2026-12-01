@@ -26,7 +26,6 @@ import org.bukkit.inventory.ShapelessRecipe;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -68,7 +67,6 @@ public class SHCustomCrafting extends JavaPlugin implements Listener, TabExecuto
 
     @Override
     public void onEnable() {
-        saveDefaultConfig();
         messages = new Messages(this);
         for (String error : reloadAll(true)) {
             getLogger().severe(error.replace('\n', ' '));
@@ -84,16 +82,20 @@ public class SHCustomCrafting extends JavaPlugin implements Listener, TabExecuto
     }
 
     /**
-     * Relit config.yml et messages.yml, puis réapplique les recettes. Les deux fichiers sont d'abord lus à part : si
-     * l'un est illisible, les recettes en place ne bougent pas (sauf au démarrage, où il n'y a rien à conserver).
+     * Relit config.yml et messages.yml, en y ajoutant les options nouvelles du jar, puis réapplique les recettes. Les
+     * deux fichiers sont d'abord lus à part : si l'un est illisible, les recettes en place ne bougent pas (sauf au
+     * démarrage, où il n'y a rien à conserver).
      *
      * @return une entrée « fichier\nerreur » par fichier illisible, vide si tout a été rechargé
      */
     List<String> reloadAll(boolean startup) {
         List<String> errors = new ArrayList<>();
-        YamlConfiguration newSettings = new YamlConfiguration();
+        YamlConfiguration newSettings;
         try {
-            newSettings.load(new File(getDataFolder(), "config.yml"));
+            // Recettes et crafts sont du contenu : ceux d'exemple du jar ne sont jamais ajoutés au fichier du serveur,
+            // ni lus à la place d'une entrée absente
+            newSettings = read(this, "config.yml", "recettes-desactivees", "crafts-bloques", "recettes");
+            newSettings.setDefaults(new YamlConfiguration());
         } catch (IOException | InvalidConfigurationException e) {
             newSettings = null;
             errors.add(describe("config.yml", e));
@@ -117,14 +119,31 @@ public class SHCustomCrafting extends JavaPlugin implements Listener, TabExecuto
         return errors;
     }
 
+    /**
+     * Lit un fichier du plugin en y ajoutant les options nouvelles du jar. Une erreur YAML est levée telle que le
+     * fichier l'a donnée, sans le nom du fichier que FichierConfig y ajoute.
+     */
+    static YamlConfiguration read(JavaPlugin plugin, String name, String... contents)
+            throws IOException, InvalidConfigurationException {
+        try {
+            return FichierConfig.charger(plugin, name, contents);
+        } catch (InvalidConfigurationException e) {
+            if (e.getCause() instanceof InvalidConfigurationException cause) {
+                throw cause;
+            }
+            throw e;
+        }
+    }
+
     private static String describe(String file, Exception e) {
         String reason = String.valueOf(e.getMessage()).strip();
         int newline = reason.indexOf('\n');
         return file + "\n" + (newline < 0 ? reason : reason.substring(0, newline));
     }
 
-    private void problem(String text) {
-        getLogger().warning(text);
+    private void problem(String key, String... placeholders) {
+        String text = messages.raw(key, placeholders);
+        getLogger().warning(ChatColor.stripColor(color(text)));
         problems.add(text);
     }
 
@@ -176,7 +195,7 @@ public class SHCustomCrafting extends JavaPlugin implements Listener, TabExecuto
             for (String id : blockedSection.getKeys(false)) {
                 ConfigurationSection s = blockedSection.getConfigurationSection(id);
                 if (s == null) {
-                    problem("Craft bloqué " + id + " : bloc invalide.");
+                    problem("problem-blocked-invalid", "%id%", id);
                     continue;
                 }
                 ItemStack display = displayItem(s.getConfigurationSection("affichage"));
@@ -193,12 +212,12 @@ public class SHCustomCrafting extends JavaPlugin implements Listener, TabExecuto
             for (String id : recipes.getKeys(false)) {
                 ConfigurationSection s = recipes.getConfigurationSection(id);
                 if (s == null) {
-                    problem("Recette " + id + " : bloc invalide.");
+                    problem("problem-recipe-invalid", "%id%", id);
                     continue;
                 }
                 Material result = Material.matchMaterial(s.getString("resultat", ""));
                 if (result == null) {
-                    problem("Recette " + id + " : résultat inconnu.");
+                    problem("problem-unknown-result", "%id%", id);
                     continue;
                 }
                 NamespacedKey key = new NamespacedKey(this, id);
@@ -209,7 +228,7 @@ public class SHCustomCrafting extends JavaPlugin implements Listener, TabExecuto
                     continue;
                 }
                 recipeSummary.put(id, (shaped ? "shaped" : "shapeless") + ", " + result.name().toLowerCase(Locale.ROOT)
-                    + (s.getBoolean("livre", true) ? ", livre" : ""));
+                    + (s.getBoolean("livre", true) ? messages.raw("list-book") : ""));
                 if (s.getBoolean("livre", true)) {
                     bookRecipes.add(key);
                 }
@@ -246,7 +265,7 @@ public class SHCustomCrafting extends JavaPlugin implements Listener, TabExecuto
         List<String> shape = s.getStringList("forme");
         ConfigurationSection ingredients = s.getConfigurationSection("ingredients");
         if (shape.isEmpty() || ingredients == null) {
-            problem("Recette " + key.getKey() + " : forme ou ingrédients manquants.");
+            problem("problem-missing-shape", "%id%", key.getKey());
             return false;
         }
         ShapedRecipe recipe = new ShapedRecipe(key, result);
@@ -254,7 +273,7 @@ public class SHCustomCrafting extends JavaPlugin implements Listener, TabExecuto
         for (String symbol : ingredients.getKeys(false)) {
             Material material = Material.matchMaterial(ingredients.getString(symbol, ""));
             if (material == null || symbol.length() != 1) {
-                problem("Recette " + key.getKey() + " : ingrédient " + symbol + " invalide.");
+                problem("problem-invalid-ingredient", "%id%", key.getKey(), "%ingredient%", symbol);
                 return false;
             }
             recipe.setIngredient(symbol.charAt(0), material);
@@ -267,7 +286,7 @@ public class SHCustomCrafting extends JavaPlugin implements Listener, TabExecuto
         for (String raw : s.getStringList("ingredients")) {
             Material material = Material.matchMaterial(raw);
             if (material == null) {
-                problem("Recette " + key.getKey() + " : ingrédient " + raw + " inconnu.");
+                problem("problem-unknown-ingredient", "%id%", key.getKey(), "%ingredient%", raw);
                 return false;
             }
             recipe.addIngredient(material);
@@ -277,7 +296,7 @@ public class SHCustomCrafting extends JavaPlugin implements Listener, TabExecuto
 
     private boolean add(Recipe recipe, NamespacedKey key) {
         if (!Bukkit.addRecipe(recipe)) {
-            problem("Recette " + key.getKey() + " refusée par le serveur (doublon ?).");
+            problem("problem-refused", "%id%", key.getKey());
             return false;
         }
         registered.add(key);
@@ -404,7 +423,7 @@ public class SHCustomCrafting extends JavaPlugin implements Listener, TabExecuto
             messages.send(sender, "list-recipe", "%id%", entry.getKey(), "%detail%", entry.getValue());
         }
         messages.send(sender, "list-blocked", "%count%", String.valueOf(blockedSummary.size()),
-            "%names%", blockedSummary.isEmpty() ? "-" : String.join(", ", blockedSummary));
+            "%names%", blockedSummary.isEmpty() ? messages.raw("list-none") : String.join(", ", blockedSummary));
         messages.send(sender, "list-vanilla", "%count%", String.valueOf(removedVanilla.size()));
         if (!unknownDisabled.isEmpty()) {
             messages.send(sender, "list-unknown", "%names%", String.join(", ", unknownDisabled));

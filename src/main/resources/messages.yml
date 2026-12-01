@@ -7,6 +7,7 @@
 #   %restored%     recettes vanilla rétablies
 #   %names%        liste de noms
 #   %id% %detail%  recette et son résumé
+#   %ingredient%   ingrédient d'une recette
 #   %file%         fichier illisible
 #   %error%        première ligne de l'erreur du fichier
 
@@ -19,8 +20,21 @@ reload-problem: "&8• &e%detail%"
 reload-unknown: "&8• &7Recettes vanilla introuvables dans la liste : &e%names%&7."
 reload-restart: "&8• &7Recettes vanilla impossibles à rétablir à chaud (redémarrage nécessaire) : &c%names%&7."
 reload-error: "&7&l« &c&lSH &8&l» &7Rechargement annulé, &crien n'a été changé&7. Fichier &c%file%&7 : &c%error%"
+
+# Problèmes de config.yml, écrits dans la console et donnés dans %detail% de reload-problem.
+problem-blocked-invalid: "Craft bloqué %id% : bloc invalide."
+problem-recipe-invalid: "Recette %id% : bloc invalide."
+problem-unknown-result: "Recette %id% : résultat inconnu."
+problem-missing-shape: "Recette %id% : forme ou ingrédients manquants."
+problem-invalid-ingredient: "Recette %id% : ingrédient %ingredient% invalide."
+problem-unknown-ingredient: "Recette %id% : ingrédient %ingredient% inconnu."
+problem-refused: "Recette %id% refusée par le serveur (doublon ?)."
 list-header: "&7&l« &6&lSH &8&l» &6%count% &7recette(s) personnalisée(s) :"
 list-recipe: "&8• &f%id% &7(%detail%)"
+# Ajouté à la fin de %detail% quand la recette est dans le livre des joueurs.
+list-book: ", livre"
 list-blocked: "&7&l« &6&lSH &8&l» &7Crafts bloqués : &6%count% &7(%names%)"
+# Mis à la place de %names% de list-blocked quand aucun craft n'est bloqué.
+list-none: "-"
 list-vanilla: "&7&l« &6&lSH &8&l» &7Recettes vanilla retirées : &6%count%"
 list-unknown: "&7&l« &e&lSH &8&l» &7Introuvables dans recettes-desactivees : &e%names%&7."

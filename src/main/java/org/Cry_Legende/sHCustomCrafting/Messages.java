@@ -32,25 +32,20 @@ final class Messages {
     }
 
     /**
-     * Lit messages.yml sans rien appliquer. Au premier démarrage le fichier est créé à partir du jar et reprend les
-     * textes que config.yml contenait avant que les messages aient leur fichier (prefix, messages.craft-bloque,
-     * messages.recharge).
+     * Lit messages.yml sans rien appliquer, en y ajoutant les messages nouveaux du jar. Au premier démarrage le
+     * fichier est créé à partir du jar et reprend les textes prefix, messages.craft-bloque et messages.recharge de
+     * config.yml.
      *
      * @param settings config.yml lu, ou null s'il est illisible
      */
     YamlConfiguration read(YamlConfiguration settings) throws IOException, InvalidConfigurationException {
         File file = new File(plugin.getDataFolder(), "messages.yml");
         boolean fresh = !file.exists();
-        if (fresh) {
-            plugin.saveResource("messages.yml", false);
-        }
-        YamlConfiguration yaml = new YamlConfiguration();
-        yaml.load(file);
+        YamlConfiguration yaml = SHCustomCrafting.read(plugin, "messages.yml");
         if (fresh && settings != null) {
             migrate(settings, yaml);
             yaml.save(file);
         }
-        yaml.setDefaults(bundled);
         return yaml;
     }
 
@@ -80,6 +75,18 @@ final class Messages {
             text = text.replace(placeholders[i], placeholders[i + 1]);
         }
         return ChatColor.translateAlternateColorCodes('&', text);
+    }
+
+    /** Texte brut (codes & non traduits) avec variables remplacées. */
+    String raw(String key, String... placeholders) {
+        String text = current.getString(key);
+        if (text == null) {
+            return key;
+        }
+        for (int i = 0; i + 1 < placeholders.length; i += 2) {
+            text = text.replace(placeholders[i], placeholders[i + 1]);
+        }
+        return text;
     }
 
     void send(CommandSender to, String key, String... placeholders) {
